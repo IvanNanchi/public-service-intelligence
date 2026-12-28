@@ -1,0 +1,1 @@
+-- Extension PostgreSQL. Recalculer les KPI et les comparer à psi.kpi.

@@ -1,0 +1,23 @@
+# requirements-data
+pandas>=2.2,<4
+pyarrow
+numpy>=1.26
+scikit-learn>=1.5
+matplotlib
+seaborn
+jupyter
+joblib
+pytest
+
+# requirements-dl
+torch>=2.4
+
+# requirements-app
+streamlit>=1.40
+plotly>=5.22
+
+# requirements-camembert
+transformers>=4.44,<5
+sentencepiece
+
+-e .
