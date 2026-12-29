@@ -1,74 +1,184 @@
 # Public Service Intelligence
 
-Projet pédagogique d’analyse des expériences publiées sur Services Publics+. Le but est de prédire un ressenti global et cinq aspects à partir du titre et de la description, puis de suivre la qualité de service.
+**Plateforme d’analyse des retours usagers et d’aide au pilotage de la qualité des services publics grâce au Machine Learning et au NLP.**
 
-**État du projet** — Squelette de travail. La configuration, le contrôle du CSV, la sélection des 17 variables, le dictionnaire, les données fictives et trois tests sont fournis. La navigation Streamlit contient trois pages de départ. Le nettoyage, les analyses, les modèles, les graphiques et les extensions restent à réaliser. Les notebooks sont des canevas. Voir [le plan des modules](docs/plan.md).
+Public Service Intelligence est un projet personnel de Data Science qui exploite les témoignages en français publiés sur [Services Publics+](https://www.plus.transformation.gouv.fr/). Il vise à aider les responsables qualité à repérer les difficultés récurrentes, à identifier les démarches à examiner en priorité et à suivre leur évolution.
 
-## Démarrer sous Windows avec PowerShell
+**Statut** — En développement. La préparation des données et l’analyse exploratoire ont été réalisées sur un premier export. La classification automatique et son intégration dans l’application Streamlit sont en cours de développement.
 
-Ouvre dans VS Code le dossier qui contient ce README. Utilise Python 3.11 ou 3.12. Depuis le terminal à la racine du projet, crée un environnement et installe uniquement le nécessaire pour E01.
+[Objectif](#objectif) · [Plus-value](#plus-value) · [Architecture](#architecture) · [Stack technique](#stack-technique) · [Configuration minimale](#configuration-minimale)
+
+## Lire le travail réalisé
+
+Ouvrir les trois notebooks dans cet ordre. Chaque tableau enregistré sert de point de départ à l’étape suivante.
+
+| Notebook | Question | Résultat à retrouver |
+|---|---|---|
+| [01 · Audit](notebooks/01_audit.ipynb) | Quelles colonnes garder dans le CSV ? | `selected.parquet`, avec toutes les lignes et les 17 colonnes utiles. |
+| [02 · Nettoyage](notebooks/02_nettoyage.ipynb) | Quand deux lignes représentent-elles la même expérience ? | `experiences.parquet`, avec une ligne par expérience et le délai de première réponse. |
+| [03 · Analyse](notebooks/03_eda.ipynb) | Que disent ces expériences sur les services ? | Les effectifs, proportions, graphiques et conclusions dans `reports/eda/`. |
+
+Les étapes suivent la même convention pour la suite du projet. Le notebook montre les opérations dans leur ordre d’exécution. Une règle de calcul réutilisée va dans le module de l’étape, avec un nom explicite et un commentaire en français. Les chemins de fichiers se trouvent dans `src/psi/config.py`. Le [tableau des colonnes](src/psi/colonnes.csv) explique les choix de sélection.
+
+## Objectif
+
+Un même témoignage peut saluer la qualité de l’accueil tout en signalant une difficulté à obtenir une réponse. Une note globale suffit rarement à déterminer quelle partie du service mérite une intervention.
+
+> « La conseillère a pris le temps de m’expliquer la démarche. Trois semaines plus tard, j’attends toujours une réponse à ma demande. »  
+> *Exemple fictif*
+
+Le projet vise à relier trois niveaux d’analyse.
+
+1. **Comprendre le ressenti global** en classant chaque témoignage comme positif, neutre ou négatif.
+2. **Localiser la difficulté** en distinguant cinq dimensions du service. L’accessibilité, la clarté de l’information, la relation avec les agents, la réactivité et la simplicité des démarches peuvent recevoir des appréciations différentes dans un même récit.
+3. **Orienter les actions d’amélioration** en rapprochant les difficultés signalées des organismes concernés, des canaux de contact, des périodes et des délais de première réponse.
+
+## Plus-value
+
+| Question d’une équipe qualité | Ce que le projet apporte |
+|---|---|
+| Quel problème touche le plus de témoignages ? | Un classement par volume de mentions négatives pour estimer l’ampleur du problème. |
+| Quel aspect est le plus souvent critiqué lorsqu’il est évoqué ? | Une comparaison des proportions négatives avec le nombre d’avis renseignés pour chaque aspect. |
+| Où approfondir l’analyse ? | Des filtres par organisme, région de l’usager et canal, avec un comptage unique des expériences multicanales. |
+| La situation évolue-t-elle ? | Un suivi conjoint des volumes et des taux sur des périodes complètes de même durée. |
+
+**Exemple sur les 176 384 expériences de l’export analysé.** L’accessibilité concentre le plus grand nombre de mentions négatives, avec **85 860 avis**. La réactivité présente la proportion négative la plus élevée, avec **81,48 %** des 53 301 avis renseignant cet aspect. Une équipe peut ainsi cibler l’accessibilité pour agir sur le plus grand volume de signalements et examiner la réactivité pour comprendre pourquoi elle est si souvent critiquée.
+
+## Architecture
+
+Le projet repose sur un paquet Python commun, `psi`. Les notebooks servent à explorer les données et à documenter les choix. Les modules de `src/psi/` regroupent les traitements réutilisables par les scripts, les tests et l’interface.
+
+### Flux de données cible
+
+```mermaid
+flowchart TD
+    A["Export CSV · Services Publics+"] --> B["Sélection et contrôle qualité"]
+    B --> C["Expériences nettoyées · Parquet"]
+    C --> D["Agrégats et indicateurs métier"]
+    C --> E["Préparation des textes et partitions"]
+    E --> F["Entraînement et évaluation"]
+    F --> G["Modèles et prétraitements retenus"]
+    F --> H["Rapports de performance"]
+    G --> I["Service de prédiction"]
+    J["Nouveau témoignage"] --> I
+    D --> K["Tableau de bord"]
+    I --> L["Analyse NLP"]
+    H --> M["Comparaison des modèles"]
+    subgraph APP["Application Streamlit"]
+        K
+        L
+        M
+    end
+```
+
+Le tableau de bord s’appuie sur les annotations déclarées dans l’export. La page d’analyse utilisera les modèles enregistrés pour traiter un nouveau texte. Cette séparation permet de distinguer les observations historiques des prédictions.
+
+### Organisation du dépôt
+
+| Emplacement | Responsabilité |
+|---|---|
+| `data/raw/`, `data/interim/`, `data/processed/` | Conserver la source, les sélections intermédiaires et les données nettoyées. |
+| `notebooks/` | Explorer les données, comparer les approches et interpréter les résultats. |
+| `src/psi/config.py` | Centraliser les chemins, la graine aléatoire, les classes et les modes d’exécution. |
+| `src/psi/data.py`, `cleaning.py`, `kpi.py` | Lire les données, traiter les doublons, vérifier les dates et calculer les indicateurs. |
+| `src/psi/text.py`, `dataset.py`, `classic.py`, `bilstm.py`, `camembert.py` | Préparer les textes, constituer les partitions et entraîner les modèles. |
+| `src/psi/evaluate.py`, `explain.py`, `inference.py` | Évaluer les performances, expliquer les prédictions et analyser une nouvelle saisie. |
+| `artifacts/` et `reports/` | Séparer les modèles et prétraitements sauvegardés des rapports, métriques et figures. |
+| `app/` | Regrouper le point d’entrée Streamlit et les trois vues du MVP. |
+| `tests/` et `docs/` | Vérifier les traitements et documenter les choix techniques. |
+| `api/` et `ext/` | Accueillir les extensions facultatives d’exposition des modèles, de stockage SQL et de suivi des expériences. |
+
+## Stack technique
+
+| Domaine | Technologies | Rôle dans le projet |
+|---|---|---|
+| Développement | Python, Git | Structurer le code en modules et versionner les évolutions. |
+| Traitement des données | pandas, NumPy | Sélectionner les variables, fiabiliser les données et calculer les indicateurs. |
+| Stockage local | PyArrow, Apache Parquet | Conserver les types des colonnes et éviter de relire le CSV à chaque analyse. |
+| Analyse exploratoire | Jupyter, Matplotlib, Seaborn | Étudier les distributions, les tendances et les aspects fréquemment associés. |
+| Machine Learning | scikit-learn, TF-IDF | Transformer les textes en variables numériques et comparer régression logistique et SVM linéaire. |
+| Deep Learning | PyTorch | Entraîner un réseau bidirectionnel BiLSTM pour exploiter l’ordre des mots. |
+| Interface et visualisation | Streamlit, Plotly | Afficher les indicateurs interactifs, analyser un texte et comparer les modèles. |
+| Tests | unittest, pytest | Contrôler le schéma, les règles de nettoyage et la cohérence des calculs. |
+
+**Extensions envisagées** — CamemBERT avec Hugging Face Transformers pour évaluer un modèle préentraîné en français, NMF pour découvrir des thèmes récurrents, FastAPI pour exposer les prédictions, PostgreSQL pour les requêtes analytiques et MLflow pour suivre les entraînements.
+
+## Configuration minimale
+
+Le traitement local du CSV fonctionne sur CPU. La configuration de base ne requiert ni GPU, ni base de données externe, ni clé d’API.
+
+| Composant | Prérequis |
+|---|---|
+| Système | Windows, Linux ou macOS |
+| Python | 3.11 minimum selon `pyproject.toml` |
+| Environnement | `venv` et `pip` |
+| Sélection et export | pandas ≥ 2.2 et < 4, PyArrow |
+| Analyse interactive | Jupyter et les dépendances de `requirements-data.txt` |
+| Données | Export CSV de Services Publics+ ou échantillon fictif généré localement |
+
+Pour le corpus complet, prévoir de l’espace pour le CSV, les fichiers Parquet et les rapports. Les besoins en mémoire varient selon le volume chargé. Un GPU compatible avec PyTorch peut accélérer les entraînements neuronaux. Aucun seuil matériel minimal n’a été mesuré pour ces entraînements.
+
+## Installation
+
+Depuis la racine du dépôt, créer et activer un environnement virtuel.
+
+**Windows · PowerShell**
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\Activate.ps1
 ```
 
-Si tu utilises Python 3.12, remplace -3.11 par -3.12. Sélectionne ensuite l’interpréteur de .venv dans VS Code. Sous Linux ou macOS, crée l’environnement avec python3 -m venv .venv puis remplace .\.venv\Scripts\python.exe par .venv/bin/python.
+**Linux et macOS**
 
-## E01 · Vérifier puis sélectionner
-
-Copie ton fichier d’origine dans `data/raw/export-experiences.csv`. Le premier appel vérifie uniquement les en-têtes. Le second crée ou remplace `data/interim/selected.parquet` et `reports/data_dictionary.csv`. Le CSV brut demeure intact.
-
-```powershell
-.\.venv\Scripts\python.exe -m psi.data
-.\.venv\Scripts\python.exe -m psi.data --select
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-L’export de référence contient 70 colonnes dont 17 sont retenues. Le fichier est séparé par des points-virgules. Les canaux de communication d’un même avis sont séparés par des virgules. Pour le NLP, seules les colonnes title et description servent d’entrées. La colonne sentiment et les cinq aspects servent de cibles. Le code interne non_identifie correspond à une annotation non renseignée.
+### 1. Installer le paquet local
 
-### Sans fichier réel
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```
 
-Pour découvrir le parcours sur un petit échantillon fictif, utilise un répertoire isolé. Le générateur refuse de remplacer un CSV existant.
+L’installation en mode éditable permet d’importer `psi` depuis les notebooks et les scripts. Les chemins de travail sont définis dans `src/psi/config.py`. La variable d’environnement `PSI_ROOT` permet d’utiliser un répertoire de données distinct.
+
+### 2. Préparer les données
+
+Télécharger le fichier CSV du jeu [Liste des expériences partagées par les usagers](https://www.data.gouv.fr/datasets/liste-des-experiences-partagees-par-les-usagers) publié par la Direction interministérielle de la transformation publique (DITP). Le placer dans `data/raw/export-experiences.csv`.
+
+```bash
+python -m psi.data
+python -m psi.data --select
+```
+
+La première commande contrôle les colonnes attendues. La seconde produit `data/interim/selected.parquet` et `reports/data_dictionary.csv` en préservant le fichier source. Sur l’export de référence, 17 colonnes sur 70 sont retenues.
+
+<details>
+<summary>Tester la sélection sur des données fictives avec PowerShell</summary>
+
+Dans une nouvelle session PowerShell avec l’environnement virtuel actif, exécuter les commandes suivantes. Les fichiers de démonstration restent dans le dossier `sandbox/`.
 
 ```powershell
 $env:PSI_ROOT = Join-Path $PWD "sandbox"
-.\.venv\Scripts\python.exe -m psi.fixture
-.\.venv\Scripts\python.exe -m psi.data --select
+python -m psi.fixture
+python -m psi.data --select
 Remove-Item Env:PSI_ROOT
 ```
 
-## Environnement pour la suite du TP
+</details>
 
-Installe les groupes selon l’étape. Le fichier requirements.txt regroupe les trois premiers et l’installation éditable. CamemBERT reste facultatif.
+### 3. Installer les composants
+`python -m pip install -r requirements.txt`
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-data.txt
-.\.venv\Scripts\python.exe -m pip install -r requirements-dl.txt
-.\.venv\Scripts\python.exe -m pip install -r requirements-app.txt
-.\.venv\Scripts\python.exe -m streamlit run app/main.py
-```
 
-Pour CamemBERT, installe en plus requirements-camembert.txt. Les dépendances des extensions PostgreSQL, MLflow et FastAPI seront à ajouter si tu les réalises.
+Pour démarrer Jupyter après installation des dépendances d’analyse, exécuter `python -m jupyter lab`. Pour ouvrir la structure actuelle de l’interface, exécuter `python -m streamlit run app/main.py` après installation des dépendances de l’application.
 
-## Où travailler
 
-| Emplacement | Utilisation |
-|---|---|
-| data/raw, interim, processed | Original, sélection, puis données nettoyées et partitions |
-| notebooks | Explorer, visualiser et justifier les décisions |
-| src/psi | Centraliser les fonctions réutilisables et les commandes Python |
-| artifacts/<mode>/<run_id> | Stocker les modèles et prétraitements par exécution |
-| reports/<mode>/<run_id> | Conserver les métriques et matrices de confusion |
-| app/views | Relier les trois pages aux fonctions de psi |
-| tests | Ajouter les contrôles à chaque étape |
-| docs | Documenter les données et le modèle retenu |
-| api et ext | Réserver les extensions facultatives |
+## Auteur
 
-Utilise config.run_paths pour séparer les sorties de chaque apprentissage. Réserve smoke au contrôle technique et fige le choix quick ou full avant l’évaluation finale. Crée les dossiers de sortie au moment d’écrire. Les chemins de la configuration sont prévus pour une installation éditable.
+**Ivan Nanchi** · [GitHub](https://github.com/IvanNanchi)
 
-## Prochaine tâche
-
-Après la sélection, ouvre notebooks/02_nettoyage.ipynb. Mesure les doublons par identifiant avant de définir ta règle, puis écris les fonctions dans src/psi/cleaning.py. Vérifie les résultats dans tests/test_cleaning.py.
-
-Avant publication sur GitHub, vérifie les sorties des notebooks et les captures. Le .gitignore exclut les données de travail, les modèles et les rapports locaux. Aucun export réel ne doit être ajouté au dépôt.
+Projet personnel indépendant fondé sur les données ouvertes de Services Publics+.

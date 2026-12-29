@@ -1,5 +1,7 @@
 .venv/
 .env
+TP_Public_Service_Intelligence.pdf
+taches.txt
 .env.*
 !.env.example
 __pycache__/

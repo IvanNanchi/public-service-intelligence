@@ -1,0 +1,71 @@
+nom_initial,nom_final,role,description,regle
+ID expérience,experience_id,identifiant unique,Clé de rapprochement des versions et de décompte des expériences.,"NFC, bords nettoyés, vide converti en valeur manquante"
+Titre,title,entrée du modèle,"Titre rédigé par l’usager, contexte court de la description.","NFC, bords nettoyés, vide converti en valeur manquante"
+Description,description,entrée du modèle,"Récit de l’usager, source textuelle principale.","NFC, bords nettoyés, vide converti en valeur manquante"
+Ressenti usager,sentiment,cible,"Ressenti global déclaré, pour mesurer la satisfaction.","NFC, bords nettoyés, vide converti en valeur manquante"
+Accessibilité,accessibility,cible,"Annotation de l’aspect Accessibilité, pour comparer les ressentis par dimension.","NFC, bords nettoyés, absence conservée"
+Information/Explication,information,cible,"Annotation de l’aspect Information, pour comparer les ressentis par dimension.","NFC, bords nettoyés, absence conservée"
+Relation,relationship,cible,"Annotation de l’aspect Relation, pour comparer les ressentis par dimension.","NFC, bords nettoyés, absence conservée"
+Réactivité,responsiveness,cible,"Annotation de l’aspect Réactivité, pour comparer les ressentis par dimension.","NFC, bords nettoyés, absence conservée"
+Simplicité/Complexité,simplicity,cible,"Annotation de l’aspect Simplicité, pour comparer les ressentis par dimension.","NFC, bords nettoyés, absence conservée"
+Tags Métiers,business_tags,analyse métier,"Thèmes métier attribués, pour contextualiser les expériences.","NFC, bords nettoyés, vide converti en valeur manquante"
+Écrit le,created_date,suivi et traçabilité,"Date de rédaction, pour contrôler la chronologie.","Conversion en date, contrôle chronologique"
+Date de publication,published_date,suivi et traçabilité,"Date de publication, origine du délai et des séries mensuelles.","Conversion en date, contrôle chronologique"
+Intitulé Typologie 1,organization,analyse métier,"Typologie principale de l’organisme, pour comparer les services.","NFC, bords nettoyés, vide converti en valeur manquante"
+Intitulé région usager,region,analyse métier,"Région de l’usager, pour décrire la répartition territoriale.","NFC, bords nettoyés, vide converti en valeur manquante"
+Canaux Typologie 1,channel,analyse métier,"Canaux de la typologie principale, pour comparer les modes de contact.","NFC, bords nettoyés, vide converti en valeur manquante, ventilation par virgule dans la table de correspondance"
+Statut de l'expérience,status,suivi et traçabilité,"État de traitement, pour distinguer les versions.","NFC, bords nettoyés, vide converti en valeur manquante"
+Date de premiere réponse,first_response_date,suivi et traçabilité,"Date de première réponse, pour mesurer la prise en charge.","Conversion en date, contrôle chronologique"
+Etat expérience,,,Métadonnée éditoriale ; le suivi demandé utilise le statut de l’expérience.,
+Pseudonyme usager,,,Identifiant auxiliaire inutile au suivi par ID expérience.,
+Posté comme,,,Métadonnée éditoriale ; le suivi demandé utilise le statut de l’expérience.,
+Démarches modérées,,,Métadonnée éditoriale ; le suivi demandé utilise le statut de l’expérience.,
+Code INSEE Département usager,,,Le découpage territorial demandé est la région de l’usager.,
+Intitulé département usager,,,Le découpage territorial demandé est la région de l’usager.,
+Code INSEE Région usager,,,Le découpage territorial demandé est la région de l’usager.,
+Pays,,,Le découpage territorial demandé est la région de l’usager.,
+ID typologie 1,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Code Postal typologie 1,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Pays Typologie  1,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+ID typologie 2,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Intitulé Typologie 2,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Code Postal typologie 2 ,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Pays Typologie 2,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Canaux Typologie 2 ,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+ID typologie 3,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Intitulé Typologie 3,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Code Postal typologie 3 ,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Pays Typologie 3,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Canaux Typologie 3,,,"Détail géographique, code ou typologie secondaire ; la ventilation porte sur le libellé et les canaux principaux.",
+Hors structure,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+ID structure 1,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Intitulé structure 1,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Statut réponse structure  1,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Réponse structure 1,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation utile réponse structure 1 par visiteurs,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation inutile réponse structure 1 par visiteurs,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation  réponse structure 1 par auteur,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Actions structure 1,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+ID structure 2,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Intitulé structure 2,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Statut réponse structure 2,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Réponse structure 2,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation utile réponse structure 2 par visiteurs,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation inutile réponse structure 2 par visiteurs,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation  réponse structure 2 par auteur,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Actions structure 2,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+ID structure 3 ,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Intitulé structure  3,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Statut réponse structure 3,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Réponse structure  3,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation utile réponse structure 3 par visiteurs,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation inutile réponse structure 3 par visiteurs,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Evaluation  réponse structure 3 par auteur,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Actions structure 3,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Clé de tracking,,,Identifiant auxiliaire inutile au suivi par ID expérience.,
+Expériences Similaires,,,Enrichissement éditorial hors du périmètre des annotations demandées.,
+Amélioration de service à considérer,,,Enrichissement éditorial hors du périmètre des annotations demandées.,
+Audio,,,Support audio hors des deux entrées textuelles.,
+Taux de similarité réponse IA structure 1,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Taux de similarité réponse IA structure 2,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",
+Taux de similarité réponse IA structure 3,,,"Détail du traitement par structure, hors des KPI de première réponse et des entrées textuelles.",

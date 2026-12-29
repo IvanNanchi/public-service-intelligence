@@ -1,79 +1,113 @@
-"""Étape 01 : lecture des 17 colonnes utiles, sans toucher à la source."""
+"""E01. Lire le CSV, décrire ses colonnes et enregistrer la sélection."""
+import argparse
+from pathlib import Path
+
 import pandas as pd
 from psi import config
 
 
-COLUMN_MAP = {
-    "ID expérience": "experience_id",
-    "Titre": "title",
-    "Description": "description",
-    "Ressenti usager": "sentiment",
-    "Accessibilité": "accessibility",
-    "Information/Explication": "information",
-    "Relation": "relationship",
-    "Réactivité": "responsiveness",
-    "Simplicité/Complexité": "simplicity",
-    "Tags Métiers": "business_tags",
-    "Écrit le": "created_date",
-    "Date de publication": "published_date",
-    "Intitulé Typologie 1": "organization",
-    "Intitulé région usager": "region",
-    "Canaux Typologie 1": "channel",
-    "Statut de l'expérience": "status",
-    "Date de premiere réponse": "first_response_date"
-}
-CSV_OPTIONS = {"sep": ";", "encoding": "utf-8-sig"}
+# Ce tableau contient des explications écrites à la main. Les nombres sont calculés sur l'export.
+COLONNES = pd.read_csv(Path(__file__).with_name("colonnes.csv"), keep_default_na=False)
+RETENUES = COLONNES[COLONNES["nom_final"] != ""]
+COLUMN_MAP = dict(zip(RETENUES["nom_initial"], RETENUES["nom_final"]))
+
+# Lire les identifiants comme du texte préserve leurs zéros initiaux.
+# Une cellule vide est manquante. Les mots comme « NA » restent du texte.
+LECTURE = dict(config.CSV_OPTIONS, dtype="string", keep_default_na=False, na_values=[""])
 
 
 def check_header(path):
-    header = list(pd.read_csv(path, nrows=0, **CSV_OPTIONS).columns)
-    missing = [c for c in COLUMN_MAP if c not in header]
-    if missing:
-        raise ValueError(f"Colonnes manquantes : {missing!r}\nEn-tête lu : {header!r}")
-    return header
+    noms = list(pd.read_csv(path, nrows=0, **config.CSV_OPTIONS).columns)
+    manquantes = [nom for nom in COLUMN_MAP if nom not in noms]
+    if manquantes:
+        raise ValueError("Colonnes manquantes : " + ", ".join(manquantes))
+    return noms
 
 
-def load_selected(path, chunksize=None):
-    check_header(path)
-    options = dict(CSV_OPTIONS, usecols=list(COLUMN_MAP), dtype="string")
-    if chunksize:  # variante si la mémoire manque pendant la lecture
-        df = pd.concat(pd.read_csv(path, chunksize=chunksize, **options),
-                       ignore_index=True)
-    else:
-        df = pd.read_csv(path, **options)
-    return df[list(COLUMN_MAP)].rename(columns=COLUMN_MAP)
+def selectionner(source):
+    """Prendre les 17 colonnes dans l'ordre du dictionnaire, puis les renommer."""
+    colonnes = list(COLUMN_MAP)
+    return source[colonnes].rename(columns=COLUMN_MAP)
+
+
+def inventaire(source):
+    """Une ligne du rapport pour chaque colonne du CSV, dans son ordre d'origine."""
+    fiches = COLONNES.set_index("nom_initial").reindex(source.columns)
+    rapport = pd.DataFrame(index=source.columns)
+    rapport["nom_final"] = fiches["nom_final"]
+    rapport["type_lecture"] = "string"
+    rapport["decision"] = "exclure"
+    rapport.loc[rapport.index.isin(COLUMN_MAP), "decision"] = "conserver"
+    rapport["justification"] = fiches["description"].fillna("Variable hors de la sélection du projet.")
+    rapport["lignes"] = len(source)
+
+    # Une chaîne composée d'espaces est aussi une case vide.
+    manquantes = []
+    for nom in source:
+        vides = source[nom].str.strip().replace("", pd.NA)
+        manquantes.append(vides.isna().sum())
+    rapport["manquantes"] = manquantes
+    rapport["taux_remplissage"] = (len(source) - rapport["manquantes"]) / len(source)
+    rapport["memoire_octets"] = source.memory_usage(index=False, deep=True)
+    return rapport.rename_axis("nom_initial").reset_index()
 
 
 def data_dictionary(df):
-    roles = {"title": "entrée", "description": "entrée", "sentiment": "cible",
-             "experience_id": "clé", "business_tags": "extension"}
-    roles.update({a: "cible" for a in config.ASPECTS})
-    source = {new: old for old, new in COLUMN_MAP.items()}
-    return pd.DataFrame([{
-        "nom_initial": source[c], "nom_final": c, "type": str(df[c].dtype),
-        "role": roles.get(c, "traçabilité/pilotage"),
-        "taux_remplissage": round(float(df[c].notna().mean()), 4),
-        "regle": "absence conservée, espaces et Unicode normalisés",
-    } for c in df.columns])
+    """Compléter les fiches des variables retenues avec les mesures de la sélection."""
+    dictionnaire = RETENUES.copy()
+    dictionnaire["type"] = "string"
+    for ligne, nom in dictionnaire["nom_final"].items():
+        valeurs = df[nom].str.strip().replace("", pd.NA)
+        dictionnaire.loc[ligne, "type"] = str(df[nom].dtype)
+        dictionnaire.loc[ligne, "manquantes"] = valeurs.isna().sum()
+        dictionnaire.loc[ligne, "taux_remplissage"] = valeurs.notna().mean()
+    ordre = ["nom_initial", "nom_final", "type", "description", "role", "manquantes", "taux_remplissage", "regle"]
+    dictionnaire["manquantes"] = dictionnaire["manquantes"].astype(int)
+    return dictionnaire[ordre]
 
 
-def main():
-    import argparse
-    parser = argparse.ArgumentParser(description="E01 — Contrôle de l’export Services Publics+")
-    parser.add_argument("--select", action="store_true", help="Créer le Parquet et le dictionnaire")
-    args = parser.parse_args()
-    if not config.RAW_CSV.is_file():
-        parser.error(f"Place le CSV dans {config.RAW_CSV} ou définis PSI_ROOT.")
-    header = check_header(config.RAW_CSV)
-    print(f"{len(header)} colonnes brutes, {len(COLUMN_MAP)} retenues.")
-    if not args.select:
-        return
-    selected = load_selected(config.RAW_CSV)
+def save_selection(selected, audit):
+    if list(selected.columns) != list(COLUMN_MAP.values()) or len(selected) != audit["lignes"].iloc[0]:
+        raise ValueError("Vérifier le nombre de lignes et les noms des colonnes sélectionnées.")
     config.SELECTED.parent.mkdir(parents=True, exist_ok=True)
     config.REPORTS.mkdir(parents=True, exist_ok=True)
     selected.to_parquet(config.SELECTED, index=False)
+    audit.to_csv(config.REPORTS / "column_audit.csv", index=False)
     data_dictionary(selected).to_csv(config.REPORTS / "data_dictionary.csv", index=False)
-    print(f"{len(selected):,} lignes sélectionnées dans {config.SELECTED}")
+
+
+# Ces deux raccourcis permettent aussi de travailler par blocs sur une machine plus petite.
+def load_selected(path, chunksize=None):
+    check_header(path)
+    if chunksize is None:
+        source = pd.read_csv(path, usecols=list(COLUMN_MAP), **LECTURE)
+    else:
+        with pd.read_csv(path, chunksize=chunksize, usecols=list(COLUMN_MAP), **LECTURE) as blocs:
+            source = pd.concat(blocs, ignore_index=True)
+    return selectionner(source)
+
+
+def audit_source(path, chunksize=10_000):
+    check_header(path)
+    with pd.read_csv(path, chunksize=chunksize, **LECTURE) as blocs:
+        rapport = inventaire(next(blocs))
+        compteurs = ["lignes", "manquantes", "memoire_octets"]
+        for bloc in blocs:
+            rapport[compteurs] += inventaire(bloc)[compteurs]
+    rapport["taux_remplissage"] = (rapport["lignes"] - rapport["manquantes"]) / rapport["lignes"]
+    return rapport
+
+
+def main():
+    parser = argparse.ArgumentParser(description="E01 — Vérifier ou sélectionner les données")
+    parser.add_argument("--select", action="store_true", help="Enregistrer la sélection et les rapports")
+    args = parser.parse_args()
+    if not config.RAW_CSV.is_file():
+        parser.error(f"Place le CSV dans {config.RAW_CSV} ou définis PSI_ROOT.")
+    print(len(check_header(config.RAW_CSV)), "colonnes disponibles,", len(COLUMN_MAP), "retenues.")
+    if args.select:
+        source = pd.read_csv(config.RAW_CSV, **LECTURE)
+        save_selection(selectionner(source), inventaire(source))
 
 
 if __name__ == "__main__":

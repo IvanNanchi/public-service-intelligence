@@ -1,0 +1,15 @@
+# Standardisation des fins de ligne
+* text=auto eol=lf
+
+# Scripts Windows
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Fichiers binaires
+*.png binary
+*.jpg binary
+*.pdf binary
+*.parquet binary
+*.joblib binary
+*.pt binary
+*.pth binary
