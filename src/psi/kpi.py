@@ -12,19 +12,20 @@ def ratio(numerator, denominator):
     return numerator / denominator
 
 
-def apply_filters(frame, *, start=None, end=None, organization=None, region=None, channel=None):
+def apply_filters(frame, *, start=None, end=None, organization=None, region=None, channel=None, liens=None):
     """Chaque filtre réduit le tableau obtenu à l'étape précédente."""
     avis = frame
     if start is not None:
         avis = avis[avis["published_date"] >= pd.Timestamp(start)]
     if end is not None:
-        avis = avis[avis["published_date"] <= pd.Timestamp(end)]
+        avis = avis[avis["published_date"] < pd.Timestamp(end).normalize() + pd.Timedelta(days=1)]
     if organization:
         avis = avis[avis["organization"].isin(organization)]
     if region:
         avis = avis[avis["region"].isin(region)]
     if channel:
-        liens = channel_table(avis)
+        if liens is None:
+            liens = channel_table(avis)
         ids = liens.loc[liens["channel"].isin(channel), "experience_id"]
         avis = avis[avis["experience_id"].isin(ids)]
     return avis
@@ -145,23 +146,28 @@ def monthly(frame):
     return pd.concat(tableaux, ignore_index=True)
 
 
-def recent_change(frame, window=3):
+def recent_change(frame, window=3, couverture=None, bornes=None):
     """Comparer les deux dernières périodes complètes de même durée."""
-    dates = frame["published_date"].dropna()
+    dates = (frame["published_date"] if couverture is None else couverture).dropna()
     if dates.empty:
         return None
 
     # Exemple : si la dernière publication est le 24 décembre, le dernier
     # mois complet est novembre. Si elle est le 31, décembre peut être inclus.
-    dernier = dates.max().to_period("M")
-    if not dates.max().is_month_end:
+    debut, fin = dates.min(), dates.max()
+    if bornes is not None:
+        debut = max(debut, pd.Timestamp(bornes[0]))
+        fin = min(fin, pd.Timestamp(bornes[1]))
+    dernier = fin.to_period("M")
+    if not fin.is_month_end:
         dernier -= 1
     premier = dernier - (2 * window - 1)
-    if dates.min() > premier.start_time:
+    if debut > premier.start_time:
         return None
     mois_publication = frame["published_date"].dt.to_period("M")
+    mois_couverts = dates.dt.to_period("M").unique()
     for mois in pd.period_range(premier, dernier, freq="M"):
-        if not (mois_publication == mois).any():
+        if mois not in mois_couverts:
             return None
 
     tableaux = []

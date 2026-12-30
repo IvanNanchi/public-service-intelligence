@@ -4,7 +4,7 @@
 
 Public Service Intelligence est un projet personnel de Data Science qui exploite les témoignages en français publiés sur [Services Publics+](https://www.plus.transformation.gouv.fr/). Il vise à aider les responsables qualité à repérer les difficultés récurrentes, à identifier les démarches à examiner en priorité et à suivre leur évolution.
 
-**Statut** — En développement. La préparation des données et l’analyse exploratoire ont été réalisées sur un premier export. La classification automatique et son intégration dans l’application Streamlit sont en cours de développement.
+**Statut** — Le MVP Streamlit est disponible en local. Il réunit le tableau de bord des expériences publiées, la prédiction individuelle et la comparaison des modèles évalués.
 
 [Objectif](#objectif) · [Plus-value](#plus-value) · [Architecture](#architecture) · [Stack technique](#stack-technique) · [Configuration minimale](#configuration-minimale)
 
@@ -174,7 +174,17 @@ Remove-Item Env:PSI_ROOT
 `python -m pip install -r requirements.txt`
 
 
-Pour démarrer Jupyter après installation des dépendances d’analyse, exécuter `python -m jupyter lab`. Pour ouvrir la structure actuelle de l’interface, exécuter `python -m streamlit run app/main.py` après installation des dépendances de l’application.
+Pour démarrer Jupyter après installation des dépendances d’analyse, exécuter `python -m jupyter lab`.
+
+### 4. Lancer l’application locale
+
+```powershell
+python -m streamlit run app/main.py
+```
+
+Le **tableau de bord** filtre les expériences publiées par période, organisme, région de l’usager et canal. **Analyse NLP** prédit le ressenti et les cinq aspects d’un récit, puis explique le score global. **Comparaison des modèles** présente les rapports de validation et de test sauvegardés.
+
+Chaque page indique les fichiers locaux dont elle a besoin. Le tableau de bord utilise le Parquet nettoyé, l’analyse requiert le manifeste et les modèles E09, et la comparaison lit les rapports du run. Les résultats de recette figurent dans le [bilan E11](docs/bilan_E11.md).
 
 
 ## Auteur
