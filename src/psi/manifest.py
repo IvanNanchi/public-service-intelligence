@@ -66,12 +66,17 @@ def construire(version, run, global_nom):
     return m
 
 
-def verifier(m):
+def verifier_entete(m):
     if (m["schema"] != 1 or m["mode"] != "quick" or m["graine"] != config.SEED
             or m["classes"] != config.SENTIMENTS or m["etats"] != config.ASPECT_STATES
-            or m["aspects"] != config.ASPECTS or set(m["composants"]) != {"global", "aspects"}
-            or sha(config.SPLITS) != m["splits_sha256"]):
-        raise ValueError("Manifeste, mode, classes ou partitions incompatibles.")
+            or m["aspects"] != config.ASPECTS or set(m["composants"]) != {"global", "aspects"}):
+        raise ValueError("Manifeste, mode ou classes incompatibles.")
+
+
+def verifier(m):
+    verifier_entete(m)
+    if sha(config.SPLITS) != m["splits_sha256"]:
+        raise ValueError("Empreinte des partitions incompatible.")
     table = partitions()
     if m["effectifs_reserves"] != table.split.value_counts().to_dict():
         raise ValueError("Effectifs de partition incompatibles.")
@@ -79,6 +84,11 @@ def verifier(m):
         ids = echantillon(table, nom).experience_id
         if not len(ids) or m["echantillons"][nom] != {"n": len(ids), "signature": signature(ids)}:
             raise ValueError("Échantillon incompatible.")
+    return charger_composants(m)
+
+
+def charger_composants(m):
+    """Recharger les pipelines vérifiés sans ouvrir les jeux de données."""
     composants = {}
     for role, info in m["composants"].items():
         art, _ = config.run_paths("quick", info["run_id"])
