@@ -23,7 +23,7 @@ def preparer_texte(title, description):
 
 
 @lru_cache(maxsize=1)
-def _charger(chemin, contenu):
+def _charger(chemin, contenu, modifications):
     # Le chemin et le contenu du manifeste forment la clé, jamais le texte saisi.
     choix = json.loads(contenu)
     manifest.verifier_entete(choix)
@@ -35,15 +35,22 @@ def _charger(chemin, contenu):
 def charger_selection(manifest_path=None):
     chemin = Path(manifest_path or config.MANIFEST).resolve()
     try:
-        return _charger(chemin, chemin.read_bytes())
+        contenu = chemin.read_bytes()
+        # Un fichier retiré ou remplacé doit aussi invalider un modèle déjà en mémoire.
+        infos = json.loads(contenu)["composants"]
+        modifications = []
+        for info in infos.values():
+            fichier = (config.ROOT / info["chemin"]).stat()
+            modifications.append((fichier.st_size, fichier.st_mtime_ns, fichier.st_ctime_ns))
+        return _charger(chemin, contenu, tuple(modifications))
     except Exception as erreur:
         raise ModelUnavailable(f"Chargement impossible depuis {chemin} : {erreur}") from erreur
 
 
-def predict_experience(title, description, manifest_path=None):
+def predict_experience(title, description, manifest_path=None, *, selection=None):
     """Prédire le ressenti et les cinq annotations dans leur ordre d'entraînement."""
     texte, warnings = preparer_texte(title, description)
-    choix, composants = charger_selection(manifest_path)
+    choix, composants = selection if selection is not None else charger_selection(manifest_path)
     global_ = composants["global"]
     aspects = composants["aspects"]
     try:

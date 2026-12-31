@@ -7,3 +7,6 @@ textColor = "#182c46"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+address = "127.0.0.1"

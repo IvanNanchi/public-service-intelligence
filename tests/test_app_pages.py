@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from psi import config, fixture, inference
+from psi import config, fixture
 from psi.cleaning import clean_experiences
 from psi import evaluate
 
@@ -53,20 +53,26 @@ def test_navigation_et_filtres(application):
 
 def test_formulaire(application, monkeypatch):
     app = application.switch_page("views/analyse.py").run()
+    import api_client
+
+    def refuser(titre, description):
+        raise api_client.ErreurAPI("Service de prédiction indisponible" if description else "Vérifiez la description")
+
+    monkeypatch.setattr(api_client, "predire", refuser)
     app.button[-1].click().run()
     assert "description" in app.warning[0].value
     app.text_area[0].set_value("Exemple fictif")
     app.button[-1].click().run()
-    assert "Chargement impossible" in app.warning[0].value
+    assert "Service de prédiction indisponible" in app.warning[0].value
     appels = []
 
     def predire(titre, description):
         appels.append((titre, description))
         return {"global_sentiment": "Neutre", "aspects": dict.fromkeys(config.ASPECTS, "non_identifie"),
                 "models": {"global": "LinearSVC", "aspects": "LogisticRegression"}, "model_version": "fictif",
-                "scores": {"global": None, "aspects": None}, "warnings": ["Texte tronqué"]}
+                "scores": {"global": None, "aspects": None}, "warnings": ["Texte tronqué"], "explanation": None}
 
-    monkeypatch.setattr(inference, "predict_experience", predire)
+    monkeypatch.setattr(api_client, "predire", predire)
     app.text_area[0].set_value("x" * 20001)
     app.button[-1].click().run()
     assert not app.exception and len(appels) == 1 and appels[0][0] == ""

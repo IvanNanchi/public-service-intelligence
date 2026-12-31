@@ -13,11 +13,8 @@ pytest
 torch>=2.4
 
 # requirements-app
-streamlit>=1.40
-plotly>=5.22
+-r requirements-app.txt
 
 # requirements-camembert
 transformers>=4.44,<5
 sentencepiece
-
--e .

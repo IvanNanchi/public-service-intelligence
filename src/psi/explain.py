@@ -5,10 +5,10 @@ from psi import config
 from psi.inference import charger_selection, preparer_texte
 
 
-def expliquer(title, description, manifest_path=None, limite=10):
+def expliquer(title, description, manifest_path=None, limite=10, *, selection=None):
     """Expliquer la classe prédite. Les termes sont triés par influence absolue."""
     texte, _ = preparer_texte(title, description)
-    _, composants = charger_selection(manifest_path)
+    _, composants = selection if selection is not None else charger_selection(manifest_path)
     pipeline = composants["global"]
     modele = pipeline["modele"]
     if not hasattr(modele, "coef_") or not hasattr(modele, "decision_function"):

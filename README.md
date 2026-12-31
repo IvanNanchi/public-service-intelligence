@@ -4,9 +4,9 @@
 
 Public Service Intelligence est un projet personnel de Data Science qui exploite les témoignages en français publiés sur [Services Publics+](https://www.plus.transformation.gouv.fr/). Il vise à aider les responsables qualité à repérer les difficultés récurrentes, à identifier les démarches à examiner en priorité et à suivre leur évolution.
 
-**Statut** — Le MVP Streamlit est disponible en local. Il réunit le tableau de bord des expériences publiées, la prédiction individuelle et la comparaison des modèles évalués.
+**Statut** — Le MVP Streamlit est disponible en local. Il réunit le tableau de bord des expériences publiées, la prédiction individuelle via FastAPI et la comparaison des modèles évalués.
 
-[Objectif](#objectif) · [Plus-value](#plus-value) · [Architecture](#architecture) · [Stack technique](#stack-technique) · [Configuration minimale](#configuration-minimale)
+[Architecture](#architecture) · [Résultats](#résultats) · [Démarrage local](#démarrage-local)
 
 ## Lire le travail réalisé
 
@@ -44,148 +44,72 @@ Le projet vise à relier trois niveaux d’analyse.
 
 **Exemple sur les 176 384 expériences de l’export analysé.** L’accessibilité concentre le plus grand nombre de mentions négatives, avec **85 860 avis**. La réactivité présente la proportion négative la plus élevée, avec **81,48 %** des 53 301 avis renseignant cet aspect. Une équipe peut ainsi cibler l’accessibilité pour agir sur le plus grand volume de signalements et examiner la réactivité pour comprendre pourquoi elle est si souvent critiquée.
 
+
 ## Architecture
 
-Le projet repose sur un paquet Python commun, `psi`. Les notebooks servent à explorer les données et à documenter les choix. Les modules de `src/psi/` regroupent les traitements réutilisables par les scripts, les tests et l’interface.
-
-### Flux de données cible
-
 ```mermaid
-flowchart TD
-    A["Export CSV · Services Publics+"] --> B["Sélection et contrôle qualité"]
-    B --> C["Expériences nettoyées · Parquet"]
-    C --> D["Agrégats et indicateurs métier"]
-    C --> E["Préparation des textes et partitions"]
-    E --> F["Entraînement et évaluation"]
-    F --> G["Modèles et prétraitements retenus"]
-    F --> H["Rapports de performance"]
-    G --> I["Service de prédiction"]
-    J["Nouveau témoignage"] --> I
-    D --> K["Tableau de bord"]
-    I --> L["Analyse NLP"]
-    H --> M["Comparaison des modèles"]
-    subgraph APP["Application Streamlit"]
-        K
-        L
-        M
-    end
+flowchart LR
+    N[Navigateur] --> S[Streamlit · 8501]
+    S -->|Tableau de bord| D[Parquet nettoyé]
+    S -->|Comparaison| R[Rapports E09]
+    S -->|Analyse NLP| C[Client HTTP]
+    C -->|POST /predict| A[FastAPI · 8000]
+    A --> E[psi.inference et psi.explain]
+    E --> M[Manifeste et deux pipelines TF-IDF]
 ```
 
-Le tableau de bord s’appuie sur les annotations déclarées dans l’export. La page d’analyse utilisera les modèles enregistrés pour traiter un nouveau texte. Cette séparation permet de distinguer les observations historiques des prédictions.
-
-### Organisation du dépôt
-
-| Emplacement | Responsabilité |
+| Emplacement | Rôle |
 |---|---|
-| `data/raw/`, `data/interim/`, `data/processed/` | Conserver la source, les sélections intermédiaires et les données nettoyées. |
-| `notebooks/` | Explorer les données, comparer les approches et interpréter les résultats. |
-| `src/psi/config.py` | Centraliser les chemins, la graine aléatoire, les classes et les modes d’exécution. |
-| `src/psi/data.py`, `cleaning.py`, `kpi.py` | Lire les données, traiter les doublons, vérifier les dates et calculer les indicateurs. |
-| `src/psi/text.py`, `dataset.py`, `classic.py`, `bilstm.py`, `camembert.py` | Préparer les textes, constituer les partitions et entraîner les modèles. |
-| `src/psi/evaluate.py`, `explain.py`, `inference.py` | Évaluer les performances, expliquer les prédictions et analyser une nouvelle saisie. |
-| `artifacts/` et `reports/` | Séparer les modèles et prétraitements sauvegardés des rapports, métriques et figures. |
-| `app/` | Regrouper le point d’entrée Streamlit et les trois vues du MVP. |
-| `tests/` et `docs/` | Vérifier les traitements et documenter les choix techniques. |
-| `api/` et `ext/` | Accueillir les extensions facultatives d’exposition des modèles, de stockage SQL et de suivi des expériences. |
+| `src/psi/` | Sélection des variables, nettoyage, indicateurs, apprentissage et inférence |
+| `api/` | Validation Pydantic et routes FastAPI servies par Uvicorn |
+| `app/` | Trois pages Streamlit, graphiques Plotly et client httpx |
+| `notebooks/`, `tests/` | Analyses documentées et tests de non-régression |
+| `data/`, `artifacts/`, `reports/` | Données locales, modèles et rapports de mesure |
 
-## Stack technique
+pandas et PyArrow assurent la lecture des données et les agrégations. Scikit-learn fournit les pipelines TF-IDF et les classifieurs classiques. PyTorch et Transformers ont servi aux expériences neuronales.
 
-| Domaine | Technologies | Rôle dans le projet |
-|---|---|---|
-| Développement | Python, Git | Structurer le code en modules et versionner les évolutions. |
-| Traitement des données | pandas, NumPy | Sélectionner les variables, fiabiliser les données et calculer les indicateurs. |
-| Stockage local | PyArrow, Apache Parquet | Conserver les types des colonnes et éviter de relire le CSV à chaque analyse. |
-| Analyse exploratoire | Jupyter, Matplotlib, Seaborn | Étudier les distributions, les tendances et les aspects fréquemment associés. |
-| Machine Learning | scikit-learn, TF-IDF | Transformer les textes en variables numériques et comparer régression logistique et SVM linéaire. |
-| Deep Learning | PyTorch | Entraîner un réseau bidirectionnel BiLSTM pour exploiter l’ordre des mots. |
-| Interface et visualisation | Streamlit, Plotly | Afficher les indicateurs interactifs, analyser un texte et comparer les modèles. |
-| Tests | unittest, pytest | Contrôler le schéma, les règles de nettoyage et la cohérence des calculs. |
+## Résultats
 
-**Extensions envisagées** — CamemBERT avec Hugging Face Transformers pour évaluer un modèle préentraîné en français, NMF pour découvrir des thèmes récurrents, FastAPI pour exposer les prédictions, PostgreSQL pour les requêtes analytiques et MLflow pour suivre les entraînements.
+**Les annotations historiques** décrivent 176 384 expériences publiées du 22 mars 2019 au 24 décembre 2026. **Les prédictions** estiment les annotations d’un nouveau récit à partir de son titre et de sa description. Pour éviter qu’un même texte compte à la fois dans l’entraînement et l’évaluation, les textes identiques après harmonisation restent dans la même partition. Le mode quick a utilisé 16 000 avis d’entraînement.
 
-## Configuration minimale
+| Famille | Accuracy de validation (2 000 avis) | F1 macro de validation |
+|---|---:|---:|
+| Majoritaire | 68,75 % | 0,2716 |
+| Logistique TF-IDF | 86,50 % | **0,6791** |
+| SVM linéaire TF-IDF | 89,40 % | 0,6497 |
+| BiLSTM | 80,00 % | 0,6469 |
+| CamemBERT, encodeur gelé | 77,05 % | 0,6399 |
 
-Le traitement local du CSV fonctionne sur CPU. La configuration de base ne requiert ni GPU, ni base de données externe, ni clé d’API.
+La logistique obtient le meilleur F1 macro, qui donne le même poids aux trois classes. Sur le **test final de 2 000 autres avis**, elle atteint **84,50 % d’accuracy et 0,6678 de F1 macro**. Elle retrouve 37 neutres sur 133. Les cinq classifieurs d’aspects obtiennent en moyenne 0,6028 de F1 de polarité sur la validation et 0,5672 sur le test. Les résultats par classe, les matrices et les limites sont détaillés dans la [fiche modèle](docs/model_card.md).
 
-| Composant | Prérequis |
-|---|---|
-| Système | Windows, Linux ou macOS |
-| Python | 3.11 minimum selon `pyproject.toml` |
-| Environnement | `venv` et `pip` |
-| Sélection et export | pandas ≥ 2.2 et < 4, PyArrow |
-| Analyse interactive | Jupyter et les dépendances de `requirements-data.txt` |
-| Données | Export CSV de Services Publics+ ou échantillon fictif généré localement |
+### Aperçu de l’application
 
-Pour le corpus complet, prévoir de l’espace pour le CSV, les fichiers Parquet et les rapports. Les besoins en mémoire varient selon le volume chargé. Un GPU compatible avec PyTorch peut accélérer les entraînements neuronaux. Aucun seuil matériel minimal n’a été mesuré pour ces entraînements.
+![Tableau de bord comparant volumes et proportions négatives sur les cinq aspects](docs/images/tableau-de-bord.png)
 
-## Installation
+![Résultats et contributions du modèle pour un témoignage mixte fictif](docs/images/analyse-nlp.png)
 
-Depuis la racine du dépôt, créer et activer un environnement virtuel.
+![Comparaison des cinq familles sur la validation quick](docs/images/comparaison.png)
 
-**Windows · PowerShell**
+## Démarrage local
+
+La démonstration fonctionne sur CPU. Utiliser Python 3.14.2 sous Windows pour reproduire l’environnement validé. Le clone contient le code et les captures. Les données, rapports et modèles réels doivent être restaurés depuis une copie locale de confiance. Un parcours entièrement fictif permet de tester l’application sans ces ressources. [Guide d’installation et de reproduction](docs/reproduction.md)
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -c constraints-windows.txt -r requirements-app.txt
+# Terminal 1
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+# Terminal 2, depuis la même racine
+.\.venv\Scripts\python.exe -m streamlit run app/main.py
 ```
 
-**Linux et macOS**
+Ouvrir [Streamlit](http://127.0.0.1:8501) et la [documentation interactive de l’API](http://127.0.0.1:8000/docs). `GET /health` indique si le serveur répond, `GET /ready` vérifie les modèles et `POST /predict?explain=true` renvoie les six classes et les contributions au score global. Le tableau de bord et la comparaison restent disponibles si FastAPI est arrêté.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
+## Données et perspectives
 
-### 1. Installer le paquet local
+La source est l’export Services Publics+ de la DITP. Les témoignages publiés représentent les usagers qui ont choisi de partager leur expérience. Le tableau de bord sert à prioriser une lecture qualitative. [Source officielle](https://www.data.gouv.fr/datasets/liste-des-experiences-partagees-par-les-usagers) · [Fiche données](docs/data_card.md)
 
-```bash
-python -m pip install -e .
-python -m unittest discover -s tests -v
-```
-
-L’installation en mode éditable permet d’importer `psi` depuis les notebooks et les scripts. Les chemins de travail sont définis dans `src/psi/config.py`. La variable d’environnement `PSI_ROOT` permet d’utiliser un répertoire de données distinct.
-
-### 2. Préparer les données
-
-Télécharger le fichier CSV du jeu [Liste des expériences partagées par les usagers](https://www.data.gouv.fr/datasets/liste-des-experiences-partagees-par-les-usagers) publié par la Direction interministérielle de la transformation publique (DITP). Le placer dans `data/raw/export-experiences.csv`.
-
-```bash
-python -m psi.data
-python -m psi.data --select
-```
-
-La première commande contrôle les colonnes attendues. La seconde produit `data/interim/selected.parquet` et `reports/data_dictionary.csv` en préservant le fichier source. Sur l’export de référence, 17 colonnes sur 70 sont retenues.
-
-<details>
-<summary>Tester la sélection sur des données fictives avec PowerShell</summary>
-
-Dans une nouvelle session PowerShell avec l’environnement virtuel actif, exécuter les commandes suivantes. Les fichiers de démonstration restent dans le dossier `sandbox/`.
-
-```powershell
-$env:PSI_ROOT = Join-Path $PWD "sandbox"
-python -m psi.fixture
-python -m psi.data --select
-Remove-Item Env:PSI_ROOT
-```
-
-</details>
-
-### 3. Installer les composants
-`python -m pip install -r requirements.txt`
-
-
-Pour démarrer Jupyter après installation des dépendances d’analyse, exécuter `python -m jupyter lab`.
-
-### 4. Lancer l’application locale
-
-```powershell
-python -m streamlit run app/main.py
-```
-
-Le **tableau de bord** filtre les expériences publiées par période, organisme, région de l’usager et canal. **Analyse NLP** prédit le ressenti et les cinq aspects d’un récit, puis explique le score global. **Comparaison des modèles** présente les rapports de validation et de test sauvegardés.
-
-Chaque page indique les fichiers locaux dont elle a besoin. Le tableau de bord utilise le Parquet nettoyé, l’analyse requiert le manifeste et les modèles E09, et la comparaison lit les rapports du run. Les résultats de recette figurent dans le [bilan E11](docs/bilan_E11.md).
-
+Le fine-tuning complet de CamemBERT, la découverte de thèmes et l’analyse par lot restent des perspectives. Le [scénario de démonstration](docs/demo.md) propose un parcours de trois minutes. Le [bilan de recette](docs/bilan_E12.md) indique les contrôles exécutés.
 
 ## Auteur
 

@@ -4,9 +4,7 @@ import streamlit as st
 
 from commun import COULEURS, ETATS, afficher_table, lire, nombre, pourcent
 from psi import config
-from psi.explain import expliquer
-from psi.inference import InputError, predict_experience
-from psi.model_io import ModelUnavailable
+from api_client import ErreurAPI, predire
 
 st.title("Analyse NLP")
 st.caption("Prédire le ressenti d’un témoignage · Saisie individuelle locale")
@@ -33,8 +31,8 @@ if not soumis:
     st.stop()
 try:
     with st.spinner("Analyse en cours…"):
-        resultat = predict_experience(titre, description)
-except (InputError, ModelUnavailable) as erreur:
+        resultat = predire(titre, description)
+except ErreurAPI as erreur:
     st.warning(str(erreur))
     st.stop()
 
@@ -73,13 +71,9 @@ except (OSError, ValueError, KeyError, AttributeError):
     st.caption("Mesures de test indisponibles pour cette version.")
 
 st.subheader("Pourquoi ce ressenti global ?")
-try:
-    explication = expliquer(titre, description)
-except (ModelUnavailable, ValueError) as erreur:
-    st.info(f"Explication indisponible · {erreur}")
-    st.stop()
-if not explication["disponible"]:
-    st.info(explication["raison"])
+explication = resultat["explanation"]
+if explication is None:
+    st.info("Explication indisponible pour cette prédiction.")
     st.stop()
 termes = pd.DataFrame(explication["termes"])
 if not termes.empty:
