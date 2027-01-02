@@ -1,0 +1,6 @@
+streamlit
+plotly
+httpx
+pydantic
+pandas
+pyarrow

@@ -107,6 +107,8 @@ Ouvrir [Streamlit](http://127.0.0.1:8501) et la [documentation interactive de l�
 
 ## Données et perspectives
 
+Pour préparer deux contextes autonomes puis effectuer la recette distante après revue des ressources, suivre le [guide Vercel et Streamlit Community Cloud](docs/deployment_v1.md). Le [bilan E13](docs/bilan_E13.md) présente les tests locaux, les tailles et les limites de confidentialité.
+
 La source est l’export Services Publics+ de la DITP. Les témoignages publiés représentent les usagers qui ont choisi de partager leur expérience. Le tableau de bord sert à prioriser une lecture qualitative. [Source officielle](https://www.data.gouv.fr/datasets/liste-des-experiences-partagees-par-les-usagers) · [Fiche données](docs/data_card.md)
 
 Le fine-tuning complet de CamemBERT, la découverte de thèmes et l’analyse par lot restent des perspectives. Le [scénario de démonstration](docs/demo.md) propose un parcours de trois minutes. Le [bilan de recette](docs/bilan_E12.md) indique les contrôles exécutés.

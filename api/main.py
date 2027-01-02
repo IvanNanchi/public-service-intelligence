@@ -1,5 +1,8 @@
 """Service local d’inférence. Aucun accès aux corpus ni aux partitions."""
-from fastapi import FastAPI, HTTPException, Request
+import os
+import secrets
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -30,11 +33,25 @@ def health():
 
 @app.get("/ready")
 def ready():
+    verifier_configuration()
     choix, _ = charger_selection()
     return {"status": "ready", "model_version": choix["version"]}
 
 
-@app.post("/predict", response_model=Prediction, response_model_exclude_unset=True)
+def verifier_configuration():
+    if (os.getenv("VERCEL") or os.getenv("PSI_CLOUD") == "1") and not os.getenv("PSI_API_KEY"):
+        raise HTTPException(503, "Configuration du service incomplète.")
+
+
+def autoriser(x_api_key: str = Header(default="")):
+    verifier_configuration()
+    cle = os.getenv("PSI_API_KEY")
+    if cle and not secrets.compare_digest(cle.encode(), x_api_key.encode()):
+        raise HTTPException(401, "Accès non autorisé.")
+
+
+@app.post("/predict", response_model=Prediction, response_model_exclude_unset=True,
+          dependencies=[Depends(autoriser)])
 def predict(saisie: Saisie, explain: bool = False):
     try:
         # Les deux calculs utilisent exactement les mêmes objets, même en cas de publication simultanée.

@@ -7,6 +7,7 @@ from psi import config
 from api_client import ErreurAPI, predire
 
 st.title("Analyse NLP")
+st.caption("Démonstration indépendante. Utilisez un récit fictif sans données personnelles.")
 st.caption("Prédire le ressenti d’un témoignage · Saisie individuelle locale")
 exemples = {
     "Positif": ("Accueil chaleureux", "Merci pour votre accueil chaleureux et votre réponse rapide."),
